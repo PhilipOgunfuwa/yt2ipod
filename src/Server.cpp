@@ -1,6 +1,8 @@
 #include "include/Server.h"
+#include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
+using namespace nlohmann::literals;
 
 Server::Server(std::string addr, int port) 
     : _address { addr }
@@ -29,36 +31,51 @@ bool Server::valid_ipv4(std::string_view addr){
 
 void Server::setup_endpoints() {
 
-    __svr.Get(landing_page_url, [](const httplib::Request &req, httplib::Response &res) {
+    __svr.Get(landing_page_url, [this](const httplib::Request &req, httplib::Response &res) {
         res.set_content("Hello, World!", "text/plain");
     });
 
-    // Set up iPod that server has hopefully
-    __svr.Post(ipod_url, [&](const httplib::Request &req, httplib::Response &res) {
-        
-        try {
 
-            json input { json::parse(req.body) };
-
-            // don't overwrite ipod if server already has one
-            if (ipod.has_value()) {
-                res.status = 400;
-            }
-
-            else {
-                std::string value { input["ipod_mount_point"] };
-                ipod.emplace(value.c_str());
-
-                if (ipod.value().ok()) res.status = 200; // ipod is ok
-                else res.status = 400; // Error w/ ipod
-            }
-        }
-
-        catch(std::exception& e) {
-            res.status = 400;
-            res.set_content("{\"error\":\"invalid json\"}", "application/json");
-        }
+    /*
+        General API Endpoints for iPod
+    */
+   
+    __svr.Post(ipod_url, [this](const httplib::Request &req, httplib::Response &res) {
+        res.set_content("General API", "text/plain");
     });
+
+    __svr.Post(ipod_url + "/state", [this](const httplib::Request &req, httplib::Response &res) {
+        res.set_content("State of ipod (404 if no ipod loaded, and 200 is loaded)", "text/plain");
+    });
+
+
+    /*
+        API Endpoints for playlist(s)
+    */
+
+    __svr.Get(ipod_url + "/playlists", [this](const httplib::Request &req, httplib::Response &res) {
+        res.set_content("Get JSON of playlists on ipod loaded, 404 if no ipod loaded", "text/plain");
+    });
+
+    __svr.Get(ipod_url + "/playlist", [this](const httplib::Request &req, httplib::Response &res) {
+        guint32 track_id = req.get_param_value("id");
+        res.set_content("Get JSON of playlist on ipod loaded, 404 if no ipod loaded or no playlist", "text/plain");
+    });
+
+
+    /*
+        API Endpoints for track(s)
+    */
+
+    __svr.Get(ipod_url + "/tracks", [this](const httplib::Request &req, httplib::Response &res) {
+        res.set_content("Get JSON of tracks on ipod loaded, 404 if no ipod loaded", "text/plain");
+    });
+
+    __svr.Get(ipod_url + "/tracks", [this](const httplib::Request &req, httplib::Response &res) {
+        res.set_content("Get JSON of tracks on ipod loaded, 404 if no ipod loaded", "text/plain");
+    });
+
+
 
 
 }
